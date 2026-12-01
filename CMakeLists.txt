@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(hiae LANGUAGES C)
+project(hiae VERSION 0.3.0 LANGUAGES C)
 
 include(CMakePackageConfigHelpers)
 include(GNUInstallDirs)
@@ -132,7 +132,7 @@ configure_package_config_file("${CONFIG_TEMPLATE_FILE}" "${CONFIG_FILE}"
 
 install(FILES "${CONFIG_FILE}" DESTINATION "${INSTALL_CONFIG_DIR}")
 
-write_basic_package_version_file("${PROJECT_NAME}-config-version.cmake" VERSION 1.0.0 COMPATIBILITY AnyNewerVersion)
+write_basic_package_version_file("${PROJECT_NAME}-config-version.cmake" VERSION ${PROJECT_VERSION} COMPATIBILITY SameMinorVersion)
 install(FILES "${PROJECT_BINARY_DIR}/${PROJECT_NAME}-config-version.cmake" DESTINATION "${INSTALL_CONFIG_DIR}")
 
 export(EXPORT "${TARGETS_EXPORT_NAME}" FILE "${TARGETS_EXPORT_FILE}" NAMESPACE "${PROJECT_NAME}::")
