@@ -6,6 +6,7 @@
 #    ifdef __clang__
 #        pragma clang attribute push(__attribute__((target("aes,avx"))), apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        pragma GCC target("aes,avx")
 #    endif
 
@@ -76,6 +77,15 @@ SIMD_ZERO_256(void)
     return result;
 }
 
+static inline DATA256b
+ROTL40(DATA256b x)
+{
+    DATA256b result;
+    result.low  = _mm_alignr_epi8(x.low, x.low, 11);
+    result.high = _mm_alignr_epi8(x.high, x.high, 11);
+    return result;
+}
+
 /* Load and duplicate 128 bits to both halves */
 static inline DATA256b
 SIMD_LOADx2(const uint8_t *x)
@@ -120,7 +130,7 @@ keystream_block(DATA256b *state, DATA256b *tmp, DATA256b M, int offset)
 {
     tmp[offset] = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     M           = AESENC(tmp[offset], M);
-    M           = SIMD_XOR(M, state[(P_7 + offset) % STATE]);
+    M           = SIMD_XOR(M, ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -130,7 +140,7 @@ enc_offset(DATA256b *state, DATA256b M, int offset)
     DATA256b C = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = AESENC(C, M);
     state[(0 + offset) % STATE]   = AESENC(state[(P_4 + offset) % STATE], C);
-    C                             = SIMD_XOR(C, state[(P_7 + offset) % STATE]);
+    C                             = SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE]));
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -140,7 +150,7 @@ static inline DATA256b
 dec_offset(DATA256b *state, DATA256b *tmp, DATA256b C, int offset)
 {
     tmp[offset] = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA256b M  = SIMD_XOR(state[(P_7 + offset) % STATE], C);
+    DATA256b M                    = SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C);
     state[(0 + offset) % STATE]   = AESENC(state[(P_4 + offset) % STATE], M);
     M                             = AESENC(tmp[offset], M);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
@@ -425,7 +435,7 @@ HiAEx2_init_aesni_avx(HiAEx2_state_t *state_opaque, const uint8_t *key, const ui
 
     DATA256b tmp[STATE];
     init_update(state, tmp, k0, k1);
-    init_update(state, tmp, c0, c1);
+    init_update(state, tmp, k0, k1);
 
     memcpy(state_opaque->opaque, state, sizeof(state));
 }
@@ -761,6 +771,8 @@ const HiAEx2_impl_t hiaex2_aesni_avx_impl = { .name         = "AESNI-AVX",
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #else

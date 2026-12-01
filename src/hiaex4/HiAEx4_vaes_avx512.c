@@ -5,15 +5,18 @@
 
 #    ifdef __clang__
 #        if __clang_major__ >= 18 && __clang_major__ < 22
-#            pragma clang attribute push( \
-                __attribute__((target("aes,vaes,avx512f,avx512vl,evex512"))), apply_to = function)
+#            pragma clang attribute push(                                              \
+                __attribute__((target("aes,vaes,avx512f,avx512vl,avx512bw,evex512"))), \
+                apply_to = function)
 #        else
-#            pragma clang attribute push(__attribute__((target("aes,vaes,avx512f,avx512vl"))), \
-                                         apply_to = function)
+#            pragma clang attribute push(                                      \
+                __attribute__((target("aes,vaes,avx512f,avx512vl,avx512bw"))), \
+                apply_to = function)
 #        endif
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 // The code doesn't need avx512vl, but without it GCC only uses half of the vector registers for AES and the loops end up shuffling data around. Every CPU with VAES and AVX-512 has it anyway.
-#        pragma GCC target("aes,vaes,avx512f,avx512vl")
+#        pragma GCC target("aes,vaes,avx512f,avx512vl,avx512bw")
 #    endif
 
 #    include <immintrin.h>
@@ -32,6 +35,7 @@ typedef __m512i DATA512b;
 #    define SIMD_XOR3(x, y, z)  _mm512_ternarylogic_epi64((x), (y), (z), 0x96)
 #    define SIMD_AND(x, y)      _mm512_and_si512((x), (y))
 #    define SIMD_ZERO_512()     _mm512_setzero_si512()
+#    define ROTL40(x)           _mm512_alignr_epi8((x), (x), 11)
 #    define SIMD_FOLD(x)                                                           \
         _mm_xor_si128(_mm512_castsi512_si128(x),                                   \
                       _mm_xor_si128(_mm512_extracti32x4_epi32(x, 1),               \
@@ -169,14 +173,14 @@ xor3_fast(DATA512b a, const DATA512b b, const DATA512b c)
         S3 = SIMD_XOR3(S3, Mi10, Mi);                      \
         STEP_BARRIER(S0, S3, Mi);
 
-#    define ENC_STEP(i, S0, S1, S3, S9, S13, Mi, Mi4, Mi10)    \
-        Mi = SIMD_LOAD(mi + 64 * (i));                         \
-        {                                                      \
-            const DATA512b t_ = AESENC(SIMD_XOR(S0, S1), Mi);  \
-            S0                = AESENC(S13, t_);               \
-            SIMD_STORE(ci + 64 * (i), SIMD_XOR3(t_, S9, Mi4)); \
-        }                                                      \
-        S3 = SIMD_XOR3(S3, Mi10, Mi);                          \
+#    define ENC_STEP(i, S0, S1, S3, S9, S13, Mi, Mi4, Mi10)                     \
+        Mi = SIMD_LOAD(mi + 64 * (i));                                          \
+        {                                                                       \
+            const DATA512b t_ = AESENC(SIMD_XOR(S0, S1), Mi);                   \
+            S0                = AESENC(S13, t_);                                \
+            SIMD_STORE(ci + 64 * (i), SIMD_XOR(t_, ROTL40(SIMD_XOR(S9, Mi4)))); \
+        }                                                                       \
+        S3 = SIMD_XOR3(S3, Mi10, Mi);                                           \
         STEP_BARRIER(S0, S3, Mi);
 
 // Decryption is limited by latency rather than throughput, since every decrypted block is needed to decrypt the block two steps later. This loop splits the pending XORs differently from the others, so that a single three-way XOR sits between a decrypted block and the AES round that needs it. It costs an extra XOR per block, and the next two AES inputs are carried over from one chunk to the next (xa, xb).
@@ -198,16 +202,16 @@ xor3_fast(DATA512b a, const DATA512b b, const DATA512b c)
         F(14, s14, s0, s1, s2, s7, s11, m14, m10, m5, x14, xa)   \
         F(15, s15, s1, s2, s3, s8, s12, m15, m11, m6, x15, xb)
 
-#    define DEC_STEP(j, S0, S2, S3, S4, S9, S13, Mj, Mj4, Mj9, Xj, Xj2)       \
-        {                                                                     \
-            const DATA512b t_ = SIMD_XOR3(SIMD_LOAD(ci + 64 * (j)), S9, Mj4); \
-            Mj                = AESENC(Xj, t_);                               \
-            Xj2               = xor3_fast(Mj, S2, S3);                        \
-            S3                = SIMD_XOR(S3, Mj);                             \
-            S0                = AESENC(S13, t_);                              \
-            SIMD_STORE(mi + 64 * (j), Mj);                                    \
-        }                                                                     \
-        S4 = SIMD_XOR(S4, Mj9);                                               \
+#    define DEC_STEP(j, S0, S2, S3, S4, S9, S13, Mj, Mj4, Mj9, Xj, Xj2)                        \
+        {                                                                                      \
+            const DATA512b t_ = SIMD_XOR(SIMD_LOAD(ci + 64 * (j)), ROTL40(SIMD_XOR(S9, Mj4))); \
+            Mj                = AESENC(Xj, t_);                                                \
+            Xj2               = xor3_fast(Mj, S2, S3);                                         \
+            S3                = SIMD_XOR(S3, Mj);                                              \
+            S0                = AESENC(S13, t_);                                               \
+            SIMD_STORE(mi + 64 * (j), Mj);                                                     \
+        }                                                                                      \
+        S4 = SIMD_XOR(S4, Mj9);                                                                \
         STEP_BARRIER5(S0, S3, S4, Mj, Xj2);
 
 #    define DEC_CHUNK_DECL DATA512b x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15
@@ -252,7 +256,7 @@ xor3_fast(DATA512b a, const DATA512b b, const DATA512b c)
 #    define ENC(S0, S1, S3, S9, S13, M, C)                     \
         do {                                                   \
             const DATA512b t_ = AESENC(SIMD_XOR(S0, S1), (M)); \
-            (C)               = SIMD_XOR(t_, S9);              \
+            (C)               = SIMD_XOR(t_, ROTL40(S9));      \
             S0                = AESENC(S13, t_);               \
             S3                = SIMD_XOR(S3, (M));             \
             S13               = SIMD_XOR(S13, (M));            \
@@ -260,7 +264,7 @@ xor3_fast(DATA512b a, const DATA512b b, const DATA512b c)
 
 #    define DEC(S0, S1, S3, S9, S13, C, M)                    \
         do {                                                  \
-            const DATA512b t_ = SIMD_XOR((C), S9);            \
+            const DATA512b t_ = SIMD_XOR((C), ROTL40(S9));    \
             (M)               = AESENC(SIMD_XOR(S0, S1), t_); \
             S0                = AESENC(S13, t_);              \
             S3                = SIMD_XOR(S3, (M));            \
@@ -268,13 +272,13 @@ xor3_fast(DATA512b a, const DATA512b b, const DATA512b c)
         } while (0)
 
 // The last, partial block when decrypting: only the actual plaintext bytes, padded with zeros, go into the state.
-#    define DEC_LAST(S0, S1, S3, S9, S13, C, MASK, M)                            \
-        do {                                                                     \
-            const DATA512b x_ = SIMD_XOR(S0, S1);                                \
-            (M)               = SIMD_AND(SIMD_XOR(AESENC(x_, (C)), S9), (MASK)); \
-            S0                = AESENC(S13, AESENC(x_, (M)));                    \
-            S3                = SIMD_XOR(S3, (M));                               \
-            S13               = SIMD_XOR(S13, (M));                              \
+#    define DEC_LAST(S0, S1, S3, S9, S13, C, MASK, M)                                    \
+        do {                                                                             \
+            const DATA512b x_ = SIMD_XOR(S0, S1);                                        \
+            (M)               = SIMD_AND(SIMD_XOR(AESENC(x_, (C)), ROTL40(S9)), (MASK)); \
+            S0                = AESENC(S13, AESENC(x_, (M)));                            \
+            S3                = SIMD_XOR(S3, (M));                                       \
+            S13               = SIMD_XOR(S13, (M));                                      \
         } while (0)
 
 // Handles what's left after a bulk loop, and counts the steps so that the state can be put back in order afterwards.
@@ -1021,7 +1025,7 @@ HiAEx4_enc_partial_noupdate_vaes_avx512(HiAEx4_state_t *state_opaque,
     memset(buf, 0, sizeof buf);
     memcpy(buf, mi, size);
     const DATA512b x = SIMD_XOR(SIMD_LOAD(st + 64 * P_0), SIMD_LOAD(st + 64 * P_1));
-    const DATA512b c = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), SIMD_LOAD(st + 64 * P_7));
+    const DATA512b c = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), ROTL40(SIMD_LOAD(st + 64 * P_7)));
     SIMD_STORE(buf, c);
     memcpy(ci, buf, size);
 }
@@ -1041,7 +1045,7 @@ HiAEx4_dec_partial_noupdate_vaes_avx512(HiAEx4_state_t *state_opaque,
     memset(buf, 0, sizeof buf);
     memcpy(buf, ci, size);
     const DATA512b x = SIMD_XOR(SIMD_LOAD(st + 64 * P_0), SIMD_LOAD(st + 64 * P_1));
-    const DATA512b m = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), SIMD_LOAD(st + 64 * P_7));
+    const DATA512b m = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), ROTL40(SIMD_LOAD(st + 64 * P_7)));
     SIMD_STORE(buf, m);
     memcpy(mi, buf, size);
 }
@@ -1126,6 +1130,8 @@ const HiAEx4_impl_t hiaex4_vaes_avx512_impl = { .name         = "VAES-AVX512",
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #else

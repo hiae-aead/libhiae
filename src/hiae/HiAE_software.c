@@ -13,6 +13,7 @@ typedef SoftAesBlock DATA128b;
 #    define SIMD_XOR(x, y)   softaes_block_xor(x, y)
 #    define SIMD_AND(x, y)   softaes_block_and(x, y)
 #    define SIMD_ZERO_128()  softaes_block_zero()
+#    define ROTL40(x)        softaes_block_rotl40(x)
 #    define AESL(x)          softaes_block_aesl(x)
 #    define XAESL(x, y)      softaes_block_xaesl(x, y)
 
@@ -56,7 +57,7 @@ static inline DATA128b
 keystream_block(DATA128b *state, DATA128b M, int offset)
 {
     DATA128b tmp = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    M            = SIMD_XOR(SIMD_XOR(tmp, M), state[(P_7 + offset) % STATE]);
+    M            = SIMD_XOR(SIMD_XOR(tmp, M), ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -66,7 +67,7 @@ enc_offset(DATA128b *state, DATA128b M, int offset)
     DATA128b C = XAESL_NC(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = SIMD_XOR(C, M);
     state[(0 + offset) % STATE]   = SIMD_XOR(C, AESL_NC(state[(P_4 + offset) % STATE]));
-    C                             = SIMD_XOR(SIMD_XOR(C, state[(P_7 + offset) % STATE]), AESL_C63());
+    C = SIMD_XOR(SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE])), AESL_C63());
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -76,7 +77,7 @@ static inline DATA128b
 dec_offset(DATA128b *state, DATA128b C, int offset)
 {
     DATA128b t = XAESL_NC(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA128b M = SIMD_XOR(SIMD_XOR(state[(P_7 + offset) % STATE], C), AESL_C63());
+    DATA128b M = SIMD_XOR(SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C), AESL_C63());
     state[(0 + offset) % STATE]   = SIMD_XOR(M, AESL_NC(state[(P_4 + offset) % STATE]));
     M                             = SIMD_XOR(M, t);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
@@ -175,6 +176,9 @@ ad_update(DATA128b *state, const uint8_t *ad, size_t i)
             (LUT0[(xb)[i0]] ^ LUT1[(xb)[i1]] ^ LUT2[(xb)[i2]] ^ LUT3[(xb)[i3]])
 #        define TT_BARRIER() __asm__ __volatile__("" ::: "memory")
 
+/* Word i of ROTL40(S), for a block stored as four little-endian words. */
+#        define TT_ROTL40_W(S, i) (((S)[((i) + 3) & 3] << 8) | ((S)[((i) + 2) & 3] >> 24))
+
 #        define TT_ENC_STEP(o)                                                  \
             do {                                                                \
                 uint32_t       *S0   = w + (o) * 4;                             \
@@ -201,22 +205,22 @@ ad_update(DATA128b *state, const uint8_t *ad, size_t i)
                 x3 = LOAD32_LE(mi + (o) * 16 + 12);                             \
                 __asm__("" : "+r"(x0), "+r"(x1), "+r"(x2), "+r"(x3));           \
                 a = x0 ^ TT_COL(pb, 0, 5, 10, 15);                              \
-                STORE32_LE(ci + (o) * 16, a ^ S9[0]);                           \
+                STORE32_LE(ci + (o) * 16, a ^ TT_ROTL40_W(S9, 0));              \
                 TT_BARRIER();                                                   \
                 S0[0] = a ^ TT_COL(s13b, 0, 5, 10, 15);                         \
                 TT_BARRIER();                                                   \
                 a = x1 ^ TT_COL(pb, 4, 9, 14, 3);                               \
-                STORE32_LE(ci + (o) * 16 + 4, a ^ S9[1]);                       \
+                STORE32_LE(ci + (o) * 16 + 4, a ^ TT_ROTL40_W(S9, 1));          \
                 TT_BARRIER();                                                   \
                 S0[1] = a ^ TT_COL(s13b, 4, 9, 14, 3);                          \
                 TT_BARRIER();                                                   \
                 a = x2 ^ TT_COL(pb, 8, 13, 2, 7);                               \
-                STORE32_LE(ci + (o) * 16 + 8, a ^ S9[2]);                       \
+                STORE32_LE(ci + (o) * 16 + 8, a ^ TT_ROTL40_W(S9, 2));          \
                 TT_BARRIER();                                                   \
                 S0[2] = a ^ TT_COL(s13b, 8, 13, 2, 7);                          \
                 TT_BARRIER();                                                   \
                 a = x3 ^ TT_COL(pb, 12, 1, 6, 11);                              \
-                STORE32_LE(ci + (o) * 16 + 12, a ^ S9[3]);                      \
+                STORE32_LE(ci + (o) * 16 + 12, a ^ TT_ROTL40_W(S9, 3));         \
                 TT_BARRIER();                                                   \
                 S0[3] = a ^ TT_COL(s13b, 12, 1, 6, 11);                         \
                 TT_BARRIER();                                                   \
@@ -291,10 +295,10 @@ encrypt_chunk_ttab(uint32_t *w, const uint8_t *mi, uint8_t *ci)
                 pn[2] = cc2 ^ n2;                                               \
                 pn[3] = cc3 ^ n3;                                               \
                 __asm__("" : "+r"(pb));                                         \
-                t0 = LOAD32_LE(ci + (o) * 16) ^ S9[0];                          \
-                t1 = LOAD32_LE(ci + (o) * 16 + 4) ^ S9[1];                      \
-                t2 = LOAD32_LE(ci + (o) * 16 + 8) ^ S9[2];                      \
-                t3 = LOAD32_LE(ci + (o) * 16 + 12) ^ S9[3];                     \
+                t0 = LOAD32_LE(ci + (o) * 16) ^ TT_ROTL40_W(S9, 0);             \
+                t1 = LOAD32_LE(ci + (o) * 16 + 4) ^ TT_ROTL40_W(S9, 1);         \
+                t2 = LOAD32_LE(ci + (o) * 16 + 8) ^ TT_ROTL40_W(S9, 2);         \
+                t3 = LOAD32_LE(ci + (o) * 16 + 12) ^ TT_ROTL40_W(S9, 3);        \
                 m0 = t0 ^ TT_COL(pb, 0, 5, 10, 15);                             \
                 TT_BARRIER();                                                   \
                 m1 = t1 ^ TT_COL(pb, 4, 9, 14, 3);                              \

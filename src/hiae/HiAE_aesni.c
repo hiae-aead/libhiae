@@ -6,6 +6,7 @@
 #    ifdef __clang__
 #        pragma clang attribute push(__attribute__((target("aes,avx"))), apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        pragma GCC target("aes,avx")
 #    endif
 
@@ -25,6 +26,7 @@ typedef __m128i DATA128b;
 #    define SIMD_AND(x, y)   _mm_and_si128(x, y)
 #    define SIMD_ZERO_128()  _mm_setzero_si128()
 #    define AESENC(x, y)     _mm_aesenc_si128(x, y)
+#    define ROTL40(x)        _mm_alignr_epi8((x), (x), 11)
 
 static inline void
 update_state_offset(DATA128b *state, DATA128b *tmp, DATA128b M, int offset)
@@ -41,7 +43,7 @@ keystream_block(DATA128b *state, DATA128b *tmp, DATA128b M, int offset)
 {
     tmp[offset] = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     M           = AESENC(tmp[offset], M);
-    M           = SIMD_XOR(M, state[(P_7 + offset) % STATE]);
+    M           = SIMD_XOR(M, ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -51,7 +53,7 @@ enc_offset(DATA128b *state, DATA128b M, int offset)
     DATA128b C = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = AESENC(C, M);
     state[(0 + offset) % STATE]   = AESENC(state[(P_4 + offset) % STATE], C);
-    C                             = SIMD_XOR(C, state[(P_7 + offset) % STATE]);
+    C                             = SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE]));
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -61,7 +63,7 @@ static inline DATA128b
 dec_offset(DATA128b *state, DATA128b *tmp, DATA128b C, int offset)
 {
     tmp[offset] = SIMD_XOR(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA128b M  = SIMD_XOR(state[(P_7 + offset) % STATE], C);
+    DATA128b M                    = SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C);
     state[(0 + offset) % STATE]   = AESENC(state[(P_4 + offset) % STATE], M);
     M                             = AESENC(tmp[offset], M);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
@@ -607,6 +609,8 @@ const HiAE_impl_t hiae_aesni_impl = { .name                 = "AES-NI",
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #else

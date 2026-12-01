@@ -33,6 +33,11 @@ typedef struct {
 #define P_0 0
 #define P_1 1
 #define P_4 13
+/*
+ * The keystream is AESL(S[P_0] ^ S[P_1]) ^ ROTL40(S[P_7]).
+ * ROTL40 rotates the block, read as a little-endian 128-bit integer, left by 40 bits:
+ * output byte i is input byte (i - 5) mod 16.
+ */
 #define P_7 9
 #define I_1 3
 #define I_2 13

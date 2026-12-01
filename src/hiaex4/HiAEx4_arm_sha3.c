@@ -19,6 +19,7 @@
 #        pragma clang attribute push(__attribute__((target("neon,crypto,aes,sha3,fuse-aes"))), \
                                      apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        if __GNUC__ < 14
 #            pragma GCC target("arch=armv8.2-a+simd+crypto+sha3")
 #        else
@@ -138,6 +139,17 @@ SIMD_ZERO_512(void)
 }
 
 static inline DATA512b
+ROTL40(const DATA512b x)
+{
+    DATA512b result;
+    result.data[0] = vextq_u8(x.data[0], x.data[0], 11);
+    result.data[1] = vextq_u8(x.data[1], x.data[1], 11);
+    result.data[2] = vextq_u8(x.data[2], x.data[2], 11);
+    result.data[3] = vextq_u8(x.data[3], x.data[3], 11);
+    return result;
+}
+
+static inline DATA512b
 XAESL(const DATA512b x, const DATA512b y)
 {
     DATA512b result;
@@ -177,7 +189,7 @@ static inline DATA512b
 keystream_block(DATA512b *state, DATA512b M, int offset)
 {
     DATA512b tmp = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    M            = SIMD_XOR3(tmp, M, state[(P_7 + offset) % STATE]);
+    M            = SIMD_XOR3(tmp, M, ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -187,7 +199,7 @@ enc_offset(DATA512b *state, DATA512b M, int offset)
     DATA512b C = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = SIMD_XOR(C, M);
     state[(0 + offset) % STATE]   = SIMD_XOR(C, AESL(state[(P_4 + offset) % STATE]));
-    C                             = SIMD_XOR(C, state[(P_7 + offset) % STATE]);
+    C                             = SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE]));
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -197,7 +209,7 @@ static inline DATA512b
 dec_offset(DATA512b *state, DATA512b *tmp, DATA512b C, int offset)
 {
     tmp[offset] = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA512b M  = SIMD_XOR(state[(P_7 + offset) % STATE], C);
+    DATA512b M                    = SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C);
     state[(0 + offset) % STATE]   = SIMD_XOR(M, AESL(state[(P_4 + offset) % STATE]));
     M                             = SIMD_XOR(M, tmp[offset]);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
@@ -810,6 +822,8 @@ const HiAEx4_impl_t hiaex4_arm_sha3_impl = { .name         = "ARM SHA3",
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #else

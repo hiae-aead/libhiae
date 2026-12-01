@@ -23,7 +23,8 @@
 #    if defined(__AES__) && defined(__VAES__) && defined(__AVX512F__)
 #        define HIAE_HAS_HW_AES
 #    endif
-#    if defined(__AES__) && defined(__VAES__) && defined(__AVX512F__) && defined(__AVX512VL__)
+#    if defined(__AES__) && defined(__VAES__) && defined(__AVX512F__) && defined(__AVX512VL__) && \
+        defined(__AVX512BW__)
 #        define HIAEX4_HAS_HW_AES
 #    endif
 #    if defined(__AES__) && defined(__VAES__) && defined(__AVX2__)

@@ -16,6 +16,7 @@
 #        pragma clang attribute push(__attribute__((target("neon,crypto,aes,fuse-aes"))), \
                                      apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        pragma GCC target("+simd+crypto")
 #    endif
 
@@ -107,6 +108,15 @@ SIMD_ZERO_256(void)
 }
 
 static inline DATA256b
+ROTL40(const DATA256b x)
+{
+    DATA256b result;
+    result.data[0] = vextq_u8(x.data[0], x.data[0], 11);
+    result.data[1] = vextq_u8(x.data[1], x.data[1], 11);
+    return result;
+}
+
+static inline DATA256b
 XAESL(const DATA256b x, const DATA256b y)
 {
     DATA256b result;
@@ -142,7 +152,7 @@ static inline DATA256b
 keystream_block(DATA256b *state, DATA256b M, int offset)
 {
     M = SIMD_XOR(M, XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]));
-    M = SIMD_XOR(M, state[(P_7 + offset) % STATE]);
+    M = SIMD_XOR(M, ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -152,7 +162,7 @@ enc_offset(DATA256b *state, DATA256b M, int offset)
     DATA256b C = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = SIMD_XOR(C, M);
     state[(0 + offset) % STATE]   = SIMD_XOR(C, AESL(state[(P_4 + offset) % STATE]));
-    C                             = SIMD_XOR(C, state[(P_7 + offset) % STATE]);
+    C                             = SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE]));
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -162,7 +172,7 @@ static inline DATA256b
 dec_offset(DATA256b *state, DATA256b *tmp, DATA256b C, int offset)
 {
     tmp[offset] = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA256b M  = SIMD_XOR(state[(P_7 + offset) % STATE], C);
+    DATA256b M                    = SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C);
     state[(0 + offset) % STATE]   = SIMD_XOR(M, AESL(state[(P_4 + offset) % STATE]));
     M                             = SIMD_XOR(M, tmp[offset]);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
@@ -750,6 +760,8 @@ const HiAEx2_impl_t hiaex2_arm_impl = { .name                 = "ARM NEON",
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #else

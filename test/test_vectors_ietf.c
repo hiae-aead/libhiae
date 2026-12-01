@@ -67,7 +67,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "7c3e9f5a1d8b4c6f2e9a5d7b3f8c1e4a",
       .ad         = "",
       .plaintext  = "55f00fcc339669aa55f00fcc339669aa",
-      .ciphertext = "af9bd1865daa6fc351652589abf70bff",
+      .ciphertext = "9f7212a396f6017cc97cee18c8afcea3",
       .tag        = "ed9e2edc8241c3184fc08972bd8e9952" },
     // Test Vector 3 - Empty plaintext with AD
     { .name       = "Test Vector 3",
@@ -98,22 +98,22 @@ static const TestVector test_vectors[] = {
                     "ffffffffffffffffffffffffffffffff"
                     "ffffffffffffffffffffffffffffffff"
                     "ffffffffffffffffffffffffffffffff",
-      .ciphertext = "cf9f118ccc3ae98998ddaae1a5d1f9a1"
-                    "69e4ca3e732baf7178cdd9a353057166"
-                    "8fe403e77111eac3da34bf2f25719cea"
-                    "09445cc58197b1c6ac490626724e7372"
-                    "707cfb60cdba8262f0e33a1ef8adda1f"
-                    "2e390a80c58e5c055d9be9bbccdc06ad"
-                    "af74f1dcaa372204bf42e5e0e0ac5943"
-                    "7a353978298837023f79fac6daa1fe8f"
-                    "6bcaaaf060ae2e37ed7b7da0577a7643"
-                    "5f0403b8e277b6bc2ea99682f2d0d577"
-                    "77fec6d901e0d8fc7cf46bb97336812a"
-                    "2d8cfd39053993288cce2c077fce0c6c"
-                    "00e99cf919281b261acf86b058164f10"
-                    "1d9c24e8f40b4fa0ed60955eeeb4e33f"
-                    "f1087519c13db8e287199a7df7e94b0d"
-                    "368da9ccf3d2ecebfa46f860348f8e3c",
+      .ciphertext = "b2dd721280cbe867297633b9d0886e51"
+                    "ce9e5e158a4c3fcb31372c53316a6218"
+                    "276eeb2236a99e65aa1f875f6b9a56b4"
+                    "d26c37ca94fffc5b3eb899392f349768"
+                    "d58ddbce262797c9ec4d6e0d899784ed"
+                    "6a127a18ad10e052ab8668be7c82e252"
+                    "3fc3f355b5d5c64f6cbdb48d734f76f2"
+                    "c1bca23816e63f9e9c7733db4bcc7da5"
+                    "41e3a92d7af205af6a32bbd9c3ccc688"
+                    "a46f6c7d718f2f0694dad96060810275"
+                    "a51b618a877b35a41c6841967c625032"
+                    "72c1bb33726baefe980361ebd1d0d8e0"
+                    "ede60d0243c36c9db160268ad00ca107"
+                    "ab0e6c23aadfbcf7716e191cdd80c3cd"
+                    "4a099db519a5fddfbfeb8e2fabc0245d"
+                    "85048f5511ee32a6ff270af379dc89e8",
       .tag        = "4f42c3042cba3973153673156309dd69" },
     // Test Vector 5 - Rate + 1 byte plaintext
     { .name       = "Test Vector 5",
@@ -137,23 +137,23 @@ static const TestVector test_vectors[] = {
                     "cc339669aa55f00fcc339669aa55f00f"
                     "cc339669aa55f00fcc339669aa55f00f"
                     "cc",
-      .ciphertext = "522e4cd9b0881809d80e149bb4ed8b8a"
-                    "dd70b7257afca6c2bc38e4da11e290cf"
-                    "cabd9dd1d4ed8c514482f444f903e42e"
-                    "c21a7a605ee37f95a504ec667fabec40"
-                    "66eb4521cdaf9c4eb7b62d659ab0a936"
-                    "3b145f1120c1b2e589ab9cb893d01be0"
-                    "d22182fc7de4932f1e8652b50e4a0d48"
-                    "c49a8a1232b201e2e535cd95c15cf0ee"
-                    "389b75e372653579c72c4dd1906fd81c"
-                    "2b9fc2483fab8b4df5a09d59753b5bd4"
-                    "1334be2e5085e349b6e5aac0c555a0a8"
-                    "3e94eab974052131f8d451c9d85389a3"
-                    "6126f93464e6f93119c6b1bf15b4c0a9"
-                    "e6c9beb52e82c846c472f87c15ac49e9"
-                    "9d59248ba7e6b97ca04327769d6b8c1f"
-                    "751d95dba709fb335183c21476836ea1"
-                    "ab",
+      .ciphertext = "fcc852ecd11637c0ab1382975a7ae513"
+                    "75b21e5503e1e379ec1cb6ebc478e4ca"
+                    "3cfa2df41cf9a0c2588b4fe2a61e08cf"
+                    "65772af342f3874154713bc01517d87e"
+                    "229d8cfcd49481687d6d56bc7bd0bf2d"
+                    "7838f296337f393865fbac6aaac5685f"
+                    "845ab6f0eaeabcc2b72424daf76e7cb8"
+                    "4c244311dc57a7dbc5836826d25ccc29"
+                    "100ca27e2958bc1dfe8e8cd1de52099a"
+                    "2d27cd3e5880698b401b62de1d0d8b83"
+                    "b111ce3526eb4d40cea3ed9d5334e46c"
+                    "79e8545a0c4e249d03649d2f33410749"
+                    "066120166103bb32cf06f46aba4cff3d"
+                    "4098f1ea954a6d28bb6eea68f156a92d"
+                    "c92ea05a982631a647392b8e051365a4"
+                    "467ac5af0c7f382606c58fe772468359"
+                    "34",
       .tag        = "61bac11505dd8bbf55e7fbb7489de7b0" },
     // Test Vector 6 - Rate - 1 byte plaintext
     { .name       = "Test Vector 6",
@@ -176,22 +176,22 @@ static const TestVector test_vectors[] = {
                     "00000000000000000000000000000000"
                     "00000000000000000000000000000000"
                     "000000000000000000000000000000",
-      .ciphertext = "2ba49be54eb675efe446fd597721d4cd"
-                    "ca6e01f1a51728a859d8f206d13cdb08"
-                    "ba4f0fe78fbbd6885964ed54e9beceed"
-                    "1ff306642c4761e67efa7a2620e57128"
-                    "15b5e9f066b42e879cd62e7adc2821e5"
-                    "08311b88a6ee14bedcbac7ce339994c0"
-                    "09bbbadf9444748e4ab9a91acbbc7301"
-                    "742dab74aa1be6847ad8e9f08c170359"
-                    "b87e0ccd480812aaaf847aff03c2e858"
-                    "1c55848c2b50f6c6608540fe82627a2c"
-                    "0f5ee37fbe9cdeab5f6c9799702bd303"
-                    "2bf733e2108d03247cd20edaa2c322e5"
-                    "bf086bfecc4ac97b61096f016c57d5d0"
-                    "1c24d398cefd5ae8131c1f51f172ce9c"
-                    "6d3b8395d396dcbd70b4af790018796b"
-                    "31f0b0ad6198f86e5e1f26e9258492",
+      .ciphertext = "85415e9c2e243e37abd96eaaac3025d0"
+                    "a84d3e0e96babce67c2e5b1239982612"
+                    "5460b0a5d796be5652160107fbc81769"
+                    "00a22309580d75f926fb230b0db98abc"
+                    "88517ce9cfee504e9100cefe1ab38710"
+                    "9c4272ccf029a789d73f3e1f1f0248d2"
+                    "a42492b22bf7a81a5c47c68550dc51f3"
+                    "cdc081859ae3fb86d5f066ff3b77af7d"
+                    "33e4e9ec0d17b9a9722ad0fd9a480c53"
+                    "6469d125a40277d0a04bace53f1f861b"
+                    "b8f6cadcedfc8135150b55e017ec36b7"
+                    "59a7407f41e72635158d957586b5edb9"
+                    "85901eb0f46d2b949ec57cd0960002d0"
+                    "7571fbeb83b5baeaeba3b13214cea2a3"
+                    "0c0070975e6e2889205b910dfe898d1b"
+                    "912f6d47237be10b1a54662429a1e7",
       .tag        = "221dd1b69afb4e0c149e0a058e471a4a" },
     // Test Vector 7 - Medium plaintext with AD
     { .name       = "Test Vector 7",
@@ -214,19 +214,19 @@ static const TestVector test_vectors[] = {
                     "f43b2e75265e1a000dde451b64658919"
                     "e93143d2781955fb4ca2a38076ac9eb4"
                     "9adc2b92b05f0ec7",
-      .ciphertext = "1d8d56867870574d1c4ac114620c6a2a"
-                    "bb44680fe321dd116601e2c92540f85a"
-                    "11c41dcac9814397b8f37b812cd52c93"
-                    "2db6ecbaa247c3e14f228bd792334570"
-                    "2fc43ad1eb1b8086e2c3c57bb602971c"
-                    "29772a35dfb1c45c66f81633e67fdc8d"
-                    "8005457ddbe4179312abab981049eb0a"
-                    "0a555b9fa01378878d7349111e2446fd"
-                    "e89ce64022d032cbf0cf2672e00d7999"
-                    "ed8b631c1b9bee547cbe464673464a4b"
-                    "80e8f72ad2b91a40fdcee5357980c090"
-                    "b34ab5e732e2a7df7613131ee42e42ec"
-                    "6ae9b05ac5683ebe",
+      .ciphertext = "aa0455f15376f488ba37554fe3070ed1"
+                    "55fe44ebaa73193174fbd2e372efc902"
+                    "ca6c305f458ead0017e1af4e6a83271f"
+                    "90e350df7c65074a0a239e7f8aa254b3"
+                    "9c72012738f00f60efe89e36791214e9"
+                    "df302fa93962554b6a0db0d4aad9ee76"
+                    "0e164b7e331ea05ccea0ac870c59ab73"
+                    "0226cb3fc9011a922c67ee7cc304a7d9"
+                    "b63fb185f05b3d6c4c2899e41f8bef9a"
+                    "2a83d2ef50d949647c419819880bee34"
+                    "8008a4e3e8a18d08995c6a8ef1d30ac4"
+                    "b0e6895f9f647b6bdb402074ae440041"
+                    "092055562485b80c",
       .tag        = "e93686b266c481196d44536eb51b5f2d" },
     // Test Vector 8 - Single byte plaintext
     { .name       = "Test Vector 8",
@@ -234,7 +234,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "2e7c9f5d3b8a4c6f1e9b5d7a3f8c2e4a",
       .ad         = "",
       .plaintext  = "ff",
-      .ciphertext = "21",
+      .ciphertext = "3c",
       .tag        = "3cf9020bd1cc59cc5f2f6ce19f7cbf68" },
     // Test Vector 9 - Two blocks plaintext
     { .name       = "Test Vector 9",
@@ -245,8 +245,8 @@ static const TestVector test_vectors[] = {
                     "e3f405162738495a6b7c8d9eafc0d1e2",
       .plaintext  = "aa55f00fcc339669aa55f00fcc339669"
                     "aa55f00fcc339669aa55f00fcc339669",
-      .ciphertext = "c2e199ac8c23ce6e3778e7fd0b4f8f75"
-                    "2badd4b67be0cdc3f6c98ae5f6fb0d25",
+      .ciphertext = "e84ffe403b6a5b911d86b7eeedba7297"
+                    "8346c5bca093798f69daf5d3e5a00ea3",
       .tag        = "7aea3fbce699ceb1d0737e0483217745" },
     // Test Vector 10 - All zeros plaintext
     { .name       = "Test Vector 10",
@@ -261,14 +261,14 @@ static const TestVector test_vectors[] = {
                     "00000000000000000000000000000000"
                     "00000000000000000000000000000000"
                     "00000000000000000000000000000000",
-      .ciphertext = "fc7f1142f681399099c5008980e73420"
-                    "65b4e62a9b9cb301bdf441d3282b6aa9"
-                    "3bd7cd735ef77755b4109f86b7c09083"
-                    "8e7b05f08ef4947946155a03ff483095"
-                    "152ef3dec8bdddae3990d00d41d5ee6c"
-                    "90dcf65dbed4b7ebbe9bb4ef096e1238"
-                    "d388bf15faacdb7a68be19dddc8a5b74"
-                    "216f4442bfa32d1dfccdc9c4020baec9",
+      .ciphertext = "e51ed24dbbbb638fa9ed6eecf1f116f0"
+                    "6e25543a2b3dd6598ed4e716555e65ca"
+                    "b6307276b405ff60071b892685608278"
+                    "2e0dcc8a60ee6067c209d2e0ca8c11cd"
+                    "0f3bfc8413971cc341393e981fd289ff"
+                    "65ed27d03d65d46661ed284cea0b3a44"
+                    "8837802a7bab70b66b54f57939221bdd"
+                    "410120ea1403444b4788272db01f39f7",
       .tag        = "ad0b841c3d145a6ee86dc7b67338f113" },
     // Test Vector 11 - Partial-block AD and plaintext
     { .name       = "Test Vector 11",
@@ -276,7 +276,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "aabbccddeeff0011aabbccddeeff0011",
       .ad         = "0102030405060708090a0b0c0d",
       .plaintext  = "48656c6c6f576f726c64",
-      .ciphertext = "1fb0e0348c6a3a917133",
+      .ciphertext = "750dca7cc9737f0aa154",
       .tag        = "7d292173b55ba02dae56ac1224b7e775" }
 };
 

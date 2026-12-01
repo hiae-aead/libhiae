@@ -68,7 +68,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "7c3e9f5a1d8b4c6f2e9a5d7b3f8c1e4a",
       .ad         = "",
       .plaintext  = "55f00fcc339669aa55f00fcc339669aa",
-      .ciphertext = "b1b159fa6b6d3088a4fdb2d70aae888e",
+      .ciphertext = "9404b72f5a2d1a87907d095e7eb08297",
       .tag        = "c07f5633f8125b73839805aa0e029f9e" },
 
     // Test Vector 3 - Empty plaintext with AD
@@ -86,7 +86,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "9a5c7e3f1b8d4a6c2e9f5b7d3a8c1e6f",
       .ad         = "",
       .plaintext  = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
-      .ciphertext = "ad8a0a8a056d1584022c656b23bba01b9b39f54495681ef0764c838796b0ab90",
+      .ciphertext = "25a9bb359035a7c80eb4e3d42d5a82ed5798242babae57ebe0c1ba7548db87a0",
       .tag        = "fd86bc44dda4966a386923bd29fac27c" },
 
     // Test Vector 5 - Single byte plaintext
@@ -95,7 +95,7 @@ static const TestVector test_vectors[] = {
       .nonce      = "2e7c9f5d3b8a4c6f1e9b5d7a3f8c2e4a",
       .ad         = "",
       .plaintext  = "ff",
-      .ciphertext = "32",
+      .ciphertext = "cc",
       .tag        = "15a55f0bbffc3d6bc6c192db1cb19768" }
 };
 

@@ -93,6 +93,17 @@ SIMD_ZERO_512(void)
     return result;
 }
 
+static inline DATA512b
+ROTL40(const DATA512b x)
+{
+    DATA512b result;
+    result.data[0] = softaes_block_rotl40(x.data[0]);
+    result.data[1] = softaes_block_rotl40(x.data[1]);
+    result.data[2] = softaes_block_rotl40(x.data[2]);
+    result.data[3] = softaes_block_rotl40(x.data[3]);
+    return result;
+}
+
 #    ifndef SOFTAES_SIMD128
 static inline DATA512b
 AESL(const DATA512b x)
@@ -182,7 +193,7 @@ static inline DATA512b
 keystream_block(DATA512b *state, DATA512b M, int offset)
 {
     DATA512b tmp = XAESL(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    M            = SIMD_XOR(SIMD_XOR(tmp, M), state[(P_7 + offset) % STATE]);
+    M            = SIMD_XOR(SIMD_XOR(tmp, M), ROTL40(state[(P_7 + offset) % STATE]));
     return M;
 }
 
@@ -192,7 +203,7 @@ enc_offset(DATA512b *state, DATA512b M, int offset)
     DATA512b C = XAESL_NC(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
     C          = SIMD_XOR(C, M);
     state[(0 + offset) % STATE]   = SIMD_XOR(C, AESL_NC(state[(P_4 + offset) % STATE]));
-    C                             = SIMD_XOR(SIMD_XOR(C, state[(P_7 + offset) % STATE]), AESL_C63());
+    C = SIMD_XOR(SIMD_XOR(C, ROTL40(state[(P_7 + offset) % STATE])), AESL_C63());
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);
     state[(I_2 + offset) % STATE] = SIMD_XOR(state[(I_2 + offset) % STATE], M);
     return C;
@@ -202,7 +213,7 @@ static inline DATA512b
 dec_offset(DATA512b *state, DATA512b C, int offset)
 {
     DATA512b t = XAESL_NC(state[(P_0 + offset) % STATE], state[(P_1 + offset) % STATE]);
-    DATA512b M = SIMD_XOR(SIMD_XOR(state[(P_7 + offset) % STATE], C), AESL_C63());
+    DATA512b M = SIMD_XOR(SIMD_XOR(ROTL40(state[(P_7 + offset) % STATE]), C), AESL_C63());
     state[(0 + offset) % STATE]   = SIMD_XOR(M, AESL_NC(state[(P_4 + offset) % STATE]));
     M                             = SIMD_XOR(M, t);
     state[(I_1 + offset) % STATE] = SIMD_XOR(state[(I_1 + offset) % STATE], M);

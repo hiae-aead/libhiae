@@ -52,6 +52,7 @@ SCOPED_MACROS = [
     "AESL_NC",
     "XAESL_NC",
     "AESL_C63",
+    "ROTL40",
     "PREFETCH_READ",
     "PREFETCH_WRITE",
     "PREFETCH_DISTANCE"

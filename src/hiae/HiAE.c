@@ -39,6 +39,8 @@ typedef struct CPUFeatures {
     int has_avx;
     int has_avx2;
     int has_avx512f;
+    int has_avx512vl;
+    int has_avx512bw;
     int has_aesni;
     int has_vaes;
     int has_altivec;
@@ -48,8 +50,10 @@ static CPUFeatures  _cpu_features;
 static HiAE_impl_t *hiae_impl        = NULL;
 static const char  *forced_impl_name = NULL;
 
-#define CPUID_EBX_AVX2    0x00000020
-#define CPUID_EBX_AVX512F 0x00010000
+#define CPUID_EBX_AVX2     0x00000020
+#define CPUID_EBX_AVX512F  0x00010000
+#define CPUID_EBX_AVX512BW 0x40000000
+#define CPUID_EBX_AVX512VL 0x80000000
 
 #define CPUID_ECX_AESNI   0x02000000
 #define CPUID_ECX_XSAVE   0x04000000
@@ -192,7 +196,9 @@ _runtime_intel_cpu_features(CPUFeatures *const cpu_features)
         if ((cpu_info7[1] & CPUID_EBX_AVX512F) == CPUID_EBX_AVX512F &&
             (xcr0 & (XCR0_OPMASK | XCR0_ZMM_HI256 | XCR0_HI16_ZMM)) ==
                 (XCR0_OPMASK | XCR0_ZMM_HI256 | XCR0_HI16_ZMM)) {
-            cpu_features->has_avx512f = 1;
+            cpu_features->has_avx512f  = 1;
+            cpu_features->has_avx512vl = (cpu_info7[1] & CPUID_EBX_AVX512VL) != 0x0;
+            cpu_features->has_avx512bw = (cpu_info7[1] & CPUID_EBX_AVX512BW) != 0x0;
         }
         /* LCOV_EXCL_STOP */
     }
@@ -396,7 +402,8 @@ hiae_init_dispatch(void)
 
     // Select best available implementation based on CPU features
 #if defined(__x86_64__) || defined(_M_X64)
-    if (_cpu_features.has_avx512f && _cpu_features.has_vaes && hiae_vaes_avx512_impl.init != NULL) {
+    if (_cpu_features.has_avx512f && _cpu_features.has_avx512vl && _cpu_features.has_avx512bw &&
+        _cpu_features.has_vaes && hiae_vaes_avx512_impl.init != NULL) {
         hiae_impl = (HiAE_impl_t *) &hiae_vaes_avx512_impl;
     } else if (_cpu_features.has_aesni && _cpu_features.has_avx && hiae_aesni_impl.init != NULL) {
         hiae_impl = (HiAE_impl_t *) &hiae_aesni_impl;

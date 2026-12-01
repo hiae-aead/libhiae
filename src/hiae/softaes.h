@@ -97,6 +97,13 @@ softaes_block_and(const SoftAesBlock a, const SoftAesBlock b)
     return wasm_v128_and(a, b);
 }
 
+/* Rotates the block, read as a little-endian 128-bit integer, left by 40 bits. */
+static inline SoftAesBlock
+softaes_block_rotl40(const SoftAesBlock a)
+{
+    return wasm_i8x16_shuffle(a, a, 11, 12, 13, 14, 15, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+}
+
 /*
  * All v128 constants live in linear memory rather than as v128.const: V8
  * rematerializes each v128.const from immediates (4+ instructions per use)
@@ -270,6 +277,14 @@ static inline SoftAesBlock
 softaes_block_and(const SoftAesBlock a, const SoftAesBlock b)
 {
     const SoftAesBlock out = { a.w0 & b.w0, a.w1 & b.w1, a.w2 & b.w2, a.w3 & b.w3 };
+    return out;
+}
+
+static inline SoftAesBlock
+softaes_block_rotl40(const SoftAesBlock a)
+{
+    const SoftAesBlock out = { (a.w3 << 8) | (a.w2 >> 24), (a.w0 << 8) | (a.w3 >> 24),
+                               (a.w1 << 8) | (a.w0 >> 24), (a.w2 << 8) | (a.w1 >> 24) };
     return out;
 }
 
