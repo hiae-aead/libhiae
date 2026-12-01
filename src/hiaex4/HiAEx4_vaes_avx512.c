@@ -1010,6 +1010,17 @@ HiAEx4_dec_vaes_avx512(HiAEx4_state_t *state_opaque, uint8_t *mi, const uint8_t 
     STATE_STORE(state_opaque->opaque);
 }
 
+// Keep the buffer at a zero displacement in VAESENC. MSVC can misencode a folded stack load if this helper is inlined (Visual Studio Developer Community issue 11155120).
+#    if defined(_MSC_VER) && !defined(__clang__)
+static __declspec(noinline) DATA512b
+#    else
+static HIAE_ALWAYS_INLINE DATA512b
+#    endif
+aesenc_partial(DATA512b x, const uint8_t *buf)
+{
+    return AESENC(x, SIMD_LOAD(buf));
+}
+
 static void
 HiAEx4_enc_partial_noupdate_vaes_avx512(HiAEx4_state_t *state_opaque,
                                         uint8_t        *ci,
@@ -1025,7 +1036,7 @@ HiAEx4_enc_partial_noupdate_vaes_avx512(HiAEx4_state_t *state_opaque,
     memset(buf, 0, sizeof buf);
     memcpy(buf, mi, size);
     const DATA512b x = SIMD_XOR(SIMD_LOAD(st + 64 * P_0), SIMD_LOAD(st + 64 * P_1));
-    const DATA512b c = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), ROTL40(SIMD_LOAD(st + 64 * P_7)));
+    const DATA512b c = SIMD_XOR(aesenc_partial(x, buf), ROTL40(SIMD_LOAD(st + 64 * P_7)));
     SIMD_STORE(buf, c);
     memcpy(ci, buf, size);
 }
@@ -1045,7 +1056,7 @@ HiAEx4_dec_partial_noupdate_vaes_avx512(HiAEx4_state_t *state_opaque,
     memset(buf, 0, sizeof buf);
     memcpy(buf, ci, size);
     const DATA512b x = SIMD_XOR(SIMD_LOAD(st + 64 * P_0), SIMD_LOAD(st + 64 * P_1));
-    const DATA512b m = SIMD_XOR(AESENC(x, SIMD_LOAD(buf)), ROTL40(SIMD_LOAD(st + 64 * P_7)));
+    const DATA512b m = SIMD_XOR(aesenc_partial(x, buf), ROTL40(SIMD_LOAD(st + 64 * P_7)));
     SIMD_STORE(buf, m);
     memcpy(mi, buf, size);
 }
