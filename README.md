@@ -564,12 +564,18 @@ make benchmark        # Performance benchmarks (all variants)
 The library can also be built for freestanding WebAssembly with Zig, where it doesn't need a C library:
 
 ```bash
-# Baseline SIMD128 for runtimes without relaxed SIMD
-zig build --release -Dtarget=wasm32-freestanding -Dwasm-relaxed-simd=false
-
-# Relaxed SIMD (the default); requires runtime support
-zig build --release -Dtarget=wasm32-freestanding -Dwasm-relaxed-simd=true
+zig build -Dtarget=wasm32-freestanding --release=fast
 ```
+
+This creates two files in `zig-out/`:
+
+- `bin/hiae.wasm`: a stripped module without any imports, that can be loaded by JavaScript runtimes. It exports the all-at-once, MAC and streaming functions of HiAE, its memory, and `__heap_base`, the address where unused memory starts.
+- `lib/libhiae.a`: a static library, to link with other WebAssembly code.
+
+The module starts with very little memory, so call `memory.grow()` to make room for the messages.
+
+Relaxed SIMD is used by default and requires runtime support.
+Add `-Dwasm-relaxed-simd=false` to only use baseline SIMD128.
 
 The test programs do need a C library, so they are not built for that target.
 
