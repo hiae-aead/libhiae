@@ -78,6 +78,36 @@ pub fn build(b: *std.Build) void {
         .source_dir = b.path("include"),
     });
 
+    // JavaScript runtimes can't load a static library, so also link it as a WebAssembly module.
+    if (freestanding and target.result.cpu.arch.isWasm()) {
+        const wasm_mod = b.createModule(.{
+            .target = target,
+            .optimize = optimize,
+            .strip = true,
+        });
+        wasm_mod.linkLibrary(lib);
+        wasm_mod.export_symbol_names = &.{
+            "__heap_base",
+            "HiAE_encrypt",
+            "HiAE_decrypt",
+            "HiAE_mac",
+            "HiAE_verify_tag",
+            "HiAE_stream_init",
+            "HiAE_stream_absorb",
+            "HiAE_stream_encrypt",
+            "HiAE_stream_decrypt",
+            "HiAE_stream_finalize",
+            "HiAE_stream_verify",
+        };
+
+        const wasm = b.addExecutable(.{
+            .name = "hiae",
+            .root_module = wasm_mod,
+        });
+        wasm.entry = .disabled;
+        b.installArtifact(wasm);
+    }
+
     if (freestanding) return;
 
     const TestSpec = struct { name: []const u8, src: []const u8, run: bool };
